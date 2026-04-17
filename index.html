@@ -1,0 +1,1736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ma · Monthly Expense Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;600&family=Shippori+Mincho:wght@400;600&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --ink: #e8e4dc;
+  --stone: #b8b4a8;
+  --mist: #7a8098;
+  --paper: #1e1c18;
+  --rice: #181614;
+  --moss: #5c7a5c;
+  --moss-light: #7a9e7a;
+  --bamboo: #a8c090;
+  --sakura: #e8a0b0;
+  --gold: #c8a060;
+  --water: #6080a0;
+  --sky: #b8d0e8;
+  --warm: #2a2620;
+  --accent: #c8a060;
+  --food-color: #d08050;
+  --petrol-color: #5070a0;
+  --recharge-color: #609050;
+  --other-color: #a07050;
+  --mandatory-color: #905070;
+  /* Psychology: dark bg reduces eye strain, gold anchors attention, warm accents = trust */
+  --surface: #222018;
+  --surface2: #2a2820;
+  --border: rgba(200,160,96,0.15);
+  --text-primary: #e8e4dc;
+  --text-secondary: #b0aa9c;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Lato', sans-serif;
+  background: var(--rice);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Zen background pattern */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: 
+    radial-gradient(ellipse at 20% 20%, rgba(168,192,144,0.07) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 80%, rgba(200,160,96,0.06) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 50%, rgba(96,128,160,0.04) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Bamboo lines decoration */
+body::after {
+  content: '';
+  position: fixed;
+  top: 0; right: 0;
+  width: 120px; height: 100vh;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 40px,
+    rgba(168,192,144,0.06) 40px,
+    rgba(168,192,144,0.06) 42px
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.container {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 0 16px 60px;
+  position: relative;
+  z-index: 1;
+}
+
+/* Header */
+.site-header {
+  text-align: center;
+  padding: 40px 0 30px;
+  border-bottom: 1px solid rgba(74,74,90,0.15);
+  margin-bottom: 30px;
+  position: relative;
+}
+
+.site-header::after {
+  content: '';
+  display: block;
+  width: 60px;
+  height: 2px;
+  background: var(--gold);
+  margin: 16px auto 0;
+}
+
+.kanji-deco {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 11px;
+  color: var(--mist);
+  letter-spacing: 6px;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+}
+
+.site-title {
+  font-family: 'Shippori Mincho', serif;
+  font-size: 32px;
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: 2px;
+}
+
+.site-title span {
+  color: var(--gold);
+}
+
+.site-subtitle {
+  font-size: 12px;
+  color: var(--mist);
+  letter-spacing: 3px;
+  margin-top: 6px;
+  font-weight: 300;
+}
+
+/* Month Selector */
+.month-selector {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 30px;
+}
+
+.month-btn {
+  background: none;
+  border: 1px solid rgba(200,160,96,0.25);
+  color: var(--text-secondary);
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.25s;
+}
+.month-btn:hover { background: rgba(200,160,96,0.12); border-color: var(--gold); color: var(--text-primary); }
+
+.month-display {
+  font-family: 'Shippori Mincho', serif;
+  font-size: 22px;
+  color: var(--text-primary);
+  min-width: 180px;
+  text-align: center;
+}
+
+/* Tab Navigation */
+.tab-nav {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 4px;
+  overflow-x: auto;
+}
+
+.tab-btn {
+  flex: 1;
+  min-width: 90px;
+  padding: 10px 8px;
+  border: none;
+  background: none;
+  border-radius: 9px;
+  cursor: pointer;
+  font-family: 'Lato', sans-serif;
+  font-size: 12px;
+  color: var(--text-secondary);
+  letter-spacing: 0.5px;
+  transition: all 0.25s;
+  white-space: nowrap;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.tab-btn .tab-icon { font-size: 16px; }
+.tab-btn.active { color: white; font-weight: 600; }
+.tab-btn[data-tab="food"].active { background: var(--food-color); }
+.tab-btn[data-tab="petrol"].active { background: var(--petrol-color); }
+.tab-btn[data-tab="recharge"].active { background: var(--recharge-color); }
+.tab-btn[data-tab="other"].active { background: var(--other-color); }
+.tab-btn[data-tab="mandatory"].active { background: var(--mandatory-color); }
+.tab-btn[data-tab="summary"].active { background: var(--gold); }
+
+/* Category Panel */
+.category-panel { display: none; }
+.category-panel.active { display: block; }
+
+/* Category Header */
+.cat-header {
+  border-radius: 16px 16px 0 0;
+  padding: 20px 22px 16px;
+  position: relative;
+  overflow: hidden;
+}
+
+.cat-header::before {
+  content: '';
+  position: absolute;
+  top: -20px; right: -20px;
+  width: 100px; height: 100px;
+  border-radius: 50%;
+  opacity: 0.12;
+  background: white;
+}
+
+.cat-header[data-cat="food"] { background: linear-gradient(135deg, var(--food-color), #e09060); }
+.cat-header[data-cat="petrol"] { background: linear-gradient(135deg, var(--petrol-color), #6070a0); }
+.cat-header[data-cat="recharge"] { background: linear-gradient(135deg, var(--recharge-color), #70a060); }
+.cat-header[data-cat="other"] { background: linear-gradient(135deg, var(--other-color), #a07050); }
+.cat-header[data-cat="mandatory"] { background: linear-gradient(135deg, var(--mandatory-color), #906080); }
+
+.cat-title {
+  font-family: 'Shippori Mincho', serif;
+  font-size: 20px;
+  color: white;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cat-icon { font-size: 22px; }
+
+.cat-quote {
+  font-size: 11px;
+  color: rgba(255,255,255,0.85);
+  margin-top: 6px;
+  font-style: italic;
+  letter-spacing: 0.3px;
+}
+
+.cat-body {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 16px 16px;
+  padding: 0 0 16px;
+}
+
+/* Week block */
+.week-block {
+  border-bottom: 1px solid rgba(74,74,90,0.08);
+  padding: 0;
+}
+
+.week-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px 10px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.week-label {
+  font-family: 'Shippori Mincho', serif;
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.week-range {
+  font-size: 11px;
+  color: var(--mist);
+  margin-top: 1px;
+}
+
+.week-total-preview {
+  font-family: 'Shippori Mincho', serif;
+  font-size: 15px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.week-days { padding: 0 14px 4px; }
+
+.day-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 4px;
+  border-bottom: 1px dotted rgba(74,74,90,0.08);
+}
+.day-row:last-child { border-bottom: none; }
+
+.day-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  min-width: 100px;
+  flex-shrink: 0;
+  font-family: 'Lato', sans-serif;
+}
+
+.day-input {
+  flex: 1;
+  border: none;
+  border-bottom: 1px solid rgba(200,160,96,0.2);
+  padding: 4px 4px;
+  font-size: 13px;
+  color: var(--text-primary);
+  background: transparent;
+  font-family: 'Lato', sans-serif;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.day-input:focus { border-bottom-color: var(--gold); }
+.day-input::placeholder { color: var(--mist); font-size: 12px; }
+
+.week-total-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 8px 18px 6px;
+  gap: 8px;
+}
+
+.week-total-label {
+  font-size: 12px;
+  color: var(--mist);
+}
+
+.week-total-val {
+  font-family: 'Shippori Mincho', serif;
+  font-size: 15px;
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.grand-total-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  background: rgba(200,160,96,0.08);
+  margin: 8px 14px 0;
+  border-radius: 10px;
+}
+
+.grand-total-label {
+  font-family: 'Shippori Mincho', serif;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.grand-total-val {
+  font-family: 'Shippori Mincho', serif;
+  font-size: 20px;
+  color: var(--gold);
+  font-weight: 600;
+}
+
+/* Mandatory special */
+.mandatory-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px;
+  border-bottom: 1px dotted rgba(74,74,90,0.08);
+}
+
+.mandatory-name {
+  flex: 1;
+  border: none;
+  border-bottom: 1px solid rgba(200,160,96,0.2);
+  padding: 4px 4px;
+  font-size: 13px;
+  font-family: 'Lato', sans-serif;
+  color: var(--text-primary);
+  background: transparent;
+  outline: none;
+}
+.mandatory-name:focus { border-bottom-color: var(--mandatory-color); }
+.mandatory-name::placeholder { color: var(--mist); }
+
+.mandatory-amount {
+  width: 90px;
+  border: none;
+  border-bottom: 1px solid rgba(200,160,96,0.2);
+  padding: 4px 4px;
+  font-size: 13px;
+  font-family: 'Lato', sans-serif;
+  color: var(--text-primary);
+  background: transparent;
+  outline: none;
+  text-align: right;
+}
+.mandatory-amount:focus { border-bottom-color: var(--mandatory-color); }
+
+.remove-btn {
+  background: none;
+  border: none;
+  color: var(--mist);
+  cursor: pointer;
+  font-size: 16px;
+  padding: 2px 4px;
+  transition: color 0.2s;
+}
+.remove-btn:hover { color: #c04040; }
+
+.add-mandatory-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  background: none;
+  border: none;
+  color: var(--mandatory-color);
+  cursor: pointer;
+  font-size: 13px;
+  font-family: 'Lato', sans-serif;
+  transition: opacity 0.2s;
+}
+.add-mandatory-btn:hover { opacity: 0.7; }
+
+/* Summary Tab */
+.summary-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.summary-header {
+  background: linear-gradient(135deg, var(--ink), #2a2a4e);
+  padding: 20px 22px;
+  color: white;
+}
+
+.summary-title {
+  font-family: 'Shippori Mincho', serif;
+  font-size: 20px;
+}
+
+.summary-month {
+  font-size: 12px;
+  color: rgba(255,255,255,0.6);
+  margin-top: 3px;
+  letter-spacing: 2px;
+}
+
+.summary-rows { padding: 8px 0; }
+
+.summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 22px;
+  border-bottom: 1px solid rgba(74,74,90,0.06);
+  transition: background 0.2s;
+}
+.summary-row:hover { background: rgba(245,240,232,0.5); }
+.summary-row:last-child { border-bottom: none; }
+
+.summary-cat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.summary-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.summary-cat-name {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.summary-amount {
+  font-family: 'Shippori Mincho', serif;
+  font-size: 16px;
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.summary-divider {
+  height: 1px;
+  background: rgba(74,74,90,0.1);
+  margin: 4px 22px;
+}
+
+.summary-total-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 22px;
+  background: rgba(200,160,96,0.1);
+}
+
+.summary-total-label {
+  font-family: 'Shippori Mincho', serif;
+  font-size: 16px;
+  color: var(--text-secondary);
+}
+
+.summary-total-val {
+  font-family: 'Shippori Mincho', serif;
+  font-size: 26px;
+  color: var(--gold);
+  font-weight: 600;
+}
+
+/* PDF Button */
+.pdf-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 16px;
+  margin-top: 16px;
+  background: linear-gradient(135deg, var(--gold), #a07820);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-family: 'Shippori Mincho', serif;
+  font-size: 15px;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: all 0.25s;
+  box-shadow: 0 4px 15px rgba(200,160,96,0.3);
+}
+.pdf-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(200,160,96,0.4); }
+.pdf-btn:active { transform: translateY(0); }
+
+/* Templates Section */
+.templates-section {
+  margin-top: 40px;
+}
+
+.section-header {
+  text-align: center;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(74,74,90,0.1);
+}
+
+.section-title {
+  font-family: 'Shippori Mincho', serif;
+  font-size: 20px;
+  color: var(--text-primary);
+}
+
+.section-sub {
+  font-size: 12px;
+  color: var(--mist);
+  margin-top: 4px;
+  letter-spacing: 2px;
+}
+
+.templates-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+@media (max-width: 500px) {
+  .templates-grid { grid-template-columns: 1fr; }
+}
+
+.template-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.template-card-header {
+  padding: 14px 16px 10px;
+  position: relative;
+}
+.template-card-header[data-cat="food"] { background: linear-gradient(135deg, rgba(192,112,64,0.1), rgba(224,144,96,0.05)); border-bottom: 2px solid var(--food-color); }
+.template-card-header[data-cat="petrol"] { background: linear-gradient(135deg, rgba(64,80,128,0.1), rgba(96,112,160,0.05)); border-bottom: 2px solid var(--petrol-color); }
+.template-card-header[data-cat="recharge"] { background: linear-gradient(135deg, rgba(80,112,64,0.1), rgba(112,160,96,0.05)); border-bottom: 2px solid var(--recharge-color); }
+.template-card-header[data-cat="other"] { background: linear-gradient(135deg, rgba(128,96,64,0.1), rgba(160,112,80,0.05)); border-bottom: 2px solid var(--other-color); }
+
+.template-title {
+  font-family: 'Shippori Mincho', serif;
+  font-size: 14px;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.template-body {
+  padding: 12px 14px;
+  font-family: 'Courier New', monospace;
+  font-size: 10px;
+  color: var(--text-secondary);
+  white-space: pre;
+  line-height: 1.55;
+  max-height: 260px;
+  overflow-y: auto;
+  background: var(--surface2);
+}
+
+.template-footer {
+  padding: 10px 14px;
+  border-top: 1px solid rgba(74,74,90,0.08);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.copy-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border: 1px solid rgba(74,74,90,0.15);
+  background: none;
+  border-radius: 6px;
+  color: var(--stone);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: 'Lato', sans-serif;
+}
+.copy-btn:hover { background: var(--warm); border-color: var(--gold); color: var(--ink); }
+.copy-btn.copied { background: var(--moss); color: white; border-color: var(--moss); }
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(60px);
+  background: var(--ink);
+  color: white;
+  padding: 10px 20px;
+  border-radius: 20px;
+  font-size: 13px;
+  z-index: 1000;
+  transition: transform 0.3s ease;
+  font-family: 'Lato', sans-serif;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(74,74,90,0.2); border-radius: 2px; }
+
+/* Zen footer */
+.zen-footer {
+  text-align: center;
+  margin-top: 50px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(200,160,96,0.1);
+  color: var(--mist);
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+
+/* ── Auto Fill Section ── */
+.autofill-section {
+  margin-bottom: 28px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.autofill-header {
+  background: linear-gradient(135deg, #2a2218, #1e1a14);
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid rgba(200,160,96,0.15);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.autofill-header-text {
+  flex: 1;
+}
+
+.autofill-title {
+  font-family: 'Shippori Mincho', serif;
+  font-size: 15px;
+  color: var(--gold);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.autofill-subtitle {
+  font-size: 11px;
+  color: var(--mist);
+  margin-top: 3px;
+  letter-spacing: 0.5px;
+}
+
+/* Psychology: collapsible saves cognitive space — reduce overwhelm */
+.autofill-toggle {
+  background: none;
+  border: 1px solid rgba(200,160,96,0.2);
+  color: var(--mist);
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 11px;
+  cursor: pointer;
+  font-family: 'Lato', sans-serif;
+  transition: all 0.2s;
+}
+.autofill-toggle:hover { border-color: var(--gold); color: var(--gold); }
+
+.autofill-body {
+  padding: 16px 18px 18px;
+  display: none;
+}
+.autofill-body.open { display: block; }
+
+.autofill-controls {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.autofill-cat-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-family: 'Lato', sans-serif;
+  white-space: nowrap;
+}
+
+.autofill-cat-select {
+  background: var(--surface2);
+  border: 1px solid rgba(200,160,96,0.2);
+  color: var(--text-primary);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-family: 'Lato', sans-serif;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.autofill-cat-select:focus { border-color: var(--gold); }
+.autofill-cat-select option { background: #222018; }
+
+.autofill-textarea {
+  width: 100%;
+  min-height: 110px;
+  background: var(--surface2);
+  border: 1px solid rgba(200,160,96,0.15);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+  color: var(--text-primary);
+  resize: vertical;
+  outline: none;
+  line-height: 1.6;
+  transition: border-color 0.2s;
+  margin-bottom: 12px;
+}
+.autofill-textarea:focus { border-color: var(--gold); }
+.autofill-textarea::placeholder { color: var(--mist); font-size: 11px; }
+
+.autofill-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  background: linear-gradient(135deg, rgba(200,160,96,0.85), rgba(160,120,60,0.9));
+  color: #1a1610;
+  border: none;
+  border-radius: 10px;
+  font-family: 'Shippori Mincho', serif;
+  font-size: 13px;
+  cursor: pointer;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  transition: all 0.2s;
+  box-shadow: 0 3px 12px rgba(200,160,96,0.2);
+}
+.autofill-btn:hover { transform: translateY(-1px); box-shadow: 0 5px 16px rgba(200,160,96,0.35); }
+.autofill-btn:active { transform: translateY(0); }
+
+.autofill-result {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--mist);
+  font-family: 'Lato', sans-serif;
+  min-height: 18px;
+  transition: color 0.3s;
+}
+.autofill-result.success { color: var(--moss-light); }
+.autofill-result.warn { color: #c09040; }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="kanji-deco">間 · 家計 · 静けさ</div>
+    <h1 class="site-title">Ma <span>·</span> Expense Tracker</h1>
+    <p class="site-subtitle">MINDFUL MONTHLY FINANCES</p>
+  </header>
+
+  <!-- Month Selector -->
+  <div class="month-selector">
+    <button class="month-btn" id="prevMonth">‹</button>
+    <div class="month-display" id="monthDisplay">April 2026</div>
+    <button class="month-btn" id="nextMonth">›</button>
+  </div>
+
+  <!-- Auto Fill Section -->
+  <div class="autofill-section">
+    <div class="autofill-header">
+      <div class="autofill-header-text">
+        <div class="autofill-title">⚡ Auto Fill Expenses</div>
+        <div class="autofill-subtitle">Copy template → fill amounts → paste here · Category auto-detected</div>
+      </div>
+      <button class="autofill-toggle" id="autofillToggle">Open ▾</button>
+    </div>
+    <div class="autofill-body" id="autofillBody">
+      <textarea class="autofill-textarea" id="autofillText"
+        placeholder="Copy the full template from below (Food / Petrol / Recharge / Other), fill in your amounts, then paste it here.
+
+Example lines the parser reads:
+• Fri 03/04/26 :50 rs
+• Sat 04/04/26 :85
+• Mon 06/04/26 :40 rs nuts
+• Tue 07/04/26 :          ← empty = skipped automatically
+
+Category is auto-detected from the header (e.g. 🍱 FOOD TRACKER)."></textarea>
+      <button class="autofill-btn" id="autofillBtn">⚡ Auto Fill Expenses</button>
+      <div class="autofill-result" id="autofillResult"></div>
+    </div>
+  </div>
+
+  <!-- Tab Navigation -->
+  <nav class="tab-nav">
+    <button class="tab-btn active" data-tab="food">
+      <span class="tab-icon">🍱</span> Food
+    </button>
+    <button class="tab-btn" data-tab="petrol">
+      <span class="tab-icon">⛽</span> Petrol
+    </button>
+    <button class="tab-btn" data-tab="recharge">
+      <span class="tab-icon">📱</span> Recharge
+    </button>
+    <button class="tab-btn" data-tab="other">
+      <span class="tab-icon">🌿</span> Other
+    </button>
+    <button class="tab-btn" data-tab="mandatory">
+      <span class="tab-icon">🏮</span> Mandatory
+    </button>
+    <button class="tab-btn" data-tab="summary">
+      <span class="tab-icon">🗂</span> Summary
+    </button>
+  </nav>
+
+  <!-- Food Panel -->
+  <div class="category-panel active" id="panel-food">
+    <div class="cat-header" data-cat="food">
+      <div class="cat-title"><span class="cat-icon">🍱</span> Food Expenses</div>
+      <div class="cat-quote">"Eating well is a form of self-respect." — Unknown</div>
+    </div>
+    <div class="cat-body" id="weeks-food"></div>
+  </div>
+
+  <!-- Petrol Panel -->
+  <div class="category-panel" id="panel-petrol">
+    <div class="cat-header" data-cat="petrol">
+      <div class="cat-title"><span class="cat-icon">⛽</span> Petrol Expenses</div>
+      <div class="cat-quote">"Every journey begins with a single step — and a full tank." — Adapted</div>
+    </div>
+    <div class="cat-body" id="weeks-petrol"></div>
+  </div>
+
+  <!-- Recharge Panel -->
+  <div class="category-panel" id="panel-recharge">
+    <div class="cat-header" data-cat="recharge">
+      <div class="cat-title"><span class="cat-icon">📱</span> Recharge Expenses</div>
+      <div class="cat-quote">"Stay connected, stay grounded." — Ma Philosophy</div>
+    </div>
+    <div class="cat-body" id="weeks-recharge"></div>
+  </div>
+
+  <!-- Other Panel -->
+  <div class="category-panel" id="panel-other">
+    <div class="cat-header" data-cat="other">
+      <div class="cat-title"><span class="cat-icon">🌿</span> Other Expenses</div>
+      <div class="cat-quote">"Simplicity is the ultimate sophistication." — Leonardo da Vinci</div>
+    </div>
+    <div class="cat-body" id="weeks-other"></div>
+  </div>
+
+  <!-- Mandatory Panel -->
+  <div class="category-panel" id="panel-mandatory">
+    <div class="cat-header" data-cat="mandatory">
+      <div class="cat-title"><span class="cat-icon">🏮</span> Mandatory Expenses</div>
+      <div class="cat-quote">"Discipline is the bridge between goals and accomplishment." — J. Rohn</div>
+    </div>
+    <div class="cat-body">
+      <div id="mandatory-list"></div>
+      <button class="add-mandatory-btn" id="addMandatory">
+        ＋ Add mandatory item
+      </button>
+      <div class="grand-total-row">
+        <div class="grand-total-label">🏮 Mandatory Total</div>
+        <div class="grand-total-val" id="mandatory-grand-total">₹0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary Panel -->
+  <div class="category-panel" id="panel-summary">
+    <div class="summary-panel">
+      <div class="summary-header">
+        <div class="summary-title">Monthly Summary</div>
+        <div class="summary-month" id="summary-month-label">APRIL 2026</div>
+      </div>
+      <div class="summary-rows">
+        <div class="summary-row">
+          <div class="summary-cat">
+            <div class="summary-dot" style="background:var(--food-color)"></div>
+            <div class="summary-cat-name">🍱 Food</div>
+          </div>
+          <div class="summary-amount" id="sum-food">₹0</div>
+        </div>
+        <div class="summary-row">
+          <div class="summary-cat">
+            <div class="summary-dot" style="background:var(--petrol-color)"></div>
+            <div class="summary-cat-name">⛽ Petrol</div>
+          </div>
+          <div class="summary-amount" id="sum-petrol">₹0</div>
+        </div>
+        <div class="summary-row">
+          <div class="summary-cat">
+            <div class="summary-dot" style="background:var(--recharge-color)"></div>
+            <div class="summary-cat-name">📱 Recharge</div>
+          </div>
+          <div class="summary-amount" id="sum-recharge">₹0</div>
+        </div>
+        <div class="summary-row">
+          <div class="summary-cat">
+            <div class="summary-dot" style="background:var(--other-color)"></div>
+            <div class="summary-cat-name">🌿 Other</div>
+          </div>
+          <div class="summary-amount" id="sum-other">₹0</div>
+        </div>
+        <div class="summary-row">
+          <div class="summary-cat">
+            <div class="summary-dot" style="background:var(--mandatory-color)"></div>
+            <div class="summary-cat-name">🏮 Mandatory</div>
+          </div>
+          <div class="summary-amount" id="sum-mandatory">₹0</div>
+        </div>
+      </div>
+      <div class="summary-total-row">
+        <div class="summary-total-label">Grand Total</div>
+        <div class="summary-total-val" id="sum-grand">₹0</div>
+      </div>
+    </div>
+
+    <button class="pdf-btn" id="getPdfBtn">
+      <span>⬇</span> Download Expense PDF
+    </button>
+  </div>
+
+  <!-- Templates Section -->
+  <div class="templates-section">
+    <div class="section-header">
+      <div class="section-title">Monthly Tracker Templates</div>
+      <div class="section-sub">COPY · FILL · TRACK</div>
+    </div>
+    <div class="templates-grid" id="templates-grid"></div>
+  </div>
+
+  <div class="zen-footer">
+    間 · Space between · Mindful Spending · <span id="footer-year"></span>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ───────────────────────────────────────────
+// State
+// ───────────────────────────────────────────
+let currentDate = new Date(2026, 3, 1); // April 2026
+let state = {}; // state[monthKey][cat][weekIdx][dayIdx]
+let mandatoryItems = {}; // mandatoryItems[monthKey] = [{name, amount}]
+
+const CATS = ['food','petrol','recharge','other'];
+const CAT_LABELS = { food:'Food', petrol:'Petrol', recharge:'Recharge', other:'Other' };
+const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+// ───────────────────────────────────────────
+// Date Helpers
+// ───────────────────────────────────────────
+function getMonthKey(d) {
+  return `${d.getFullYear()}-${d.getMonth()}`;
+}
+
+function getWeeksForMonth(year, month) {
+  // month is 0-indexed
+  const firstDay = new Date(year, month, 1);
+  const lastDay = new Date(year, month + 1, 0);
+  const totalDays = lastDay.getDate();
+  
+  let weeks = [];
+  let current = 1;
+  
+  // Week 1: from day 1 to the first Sunday (or end of month)
+  // But if day 1 is Monday, week 1 runs Mon-Sun
+  // We'll group: week starts on the first day, ends on Sunday; subsequent weeks Mon-Sun
+  
+  let dayOfWeek = firstDay.getDay(); // 0=Sun, 1=Mon...
+  
+  // First week: day 1 to first Sunday
+  let firstWeekEnd;
+  if (dayOfWeek === 0) {
+    // Starts Sunday, week 1 = just that Sunday
+    firstWeekEnd = 1;
+  } else {
+    // Ends on the Sunday of that week
+    firstWeekEnd = 1 + (7 - dayOfWeek);
+    if (firstWeekEnd > totalDays) firstWeekEnd = totalDays;
+  }
+  
+  // Build days for week 1
+  let w1Days = [];
+  for (let d = 1; d <= firstWeekEnd; d++) w1Days.push(d);
+  weeks.push({ days: w1Days });
+  current = firstWeekEnd + 1;
+  
+  // Remaining weeks: Mon-Sun
+  while (current <= totalDays) {
+    let wEnd = current + 6;
+    if (wEnd > totalDays) wEnd = totalDays;
+    let wDays = [];
+    for (let d = current; d <= wEnd; d++) wDays.push(d);
+    weeks.push({ days: wDays });
+    current = wEnd + 1;
+  }
+  
+  return weeks;
+}
+
+function formatDate(year, month, day) {
+  const d = new Date(year, month, day);
+  const dayName = DAY_NAMES[d.getDay()];
+  const dd = String(day).padStart(2,'0');
+  const mm = String(month+1).padStart(2,'0');
+  const yy = String(year).slice(2);
+  return `${dayName} ${dd}/${mm}/${yy}`;
+}
+
+// ───────────────────────────────────────────
+// State helpers
+// ───────────────────────────────────────────
+function getMonthState(mk, cat) {
+  if (!state[mk]) state[mk] = {};
+  if (!state[mk][cat]) state[mk][cat] = {};
+  return state[mk][cat];
+}
+
+function getVal(mk, cat, weekIdx, dayIdx) {
+  const ms = getMonthState(mk, cat);
+  if (!ms[weekIdx]) ms[weekIdx] = {};
+  return ms[weekIdx][dayIdx] || '';
+}
+
+function setVal(mk, cat, weekIdx, dayIdx, val) {
+  const ms = getMonthState(mk, cat);
+  if (!ms[weekIdx]) ms[weekIdx] = {};
+  ms[weekIdx][dayIdx] = val;
+}
+
+function parseAmount(str) {
+  if (!str || !str.trim()) return 0;
+  // Extract first number from string
+  const match = str.match(/[\d]+(\.\d+)?/);
+  return match ? parseFloat(match[0]) : 0;
+}
+
+function getWeekTotal(mk, cat, weekIdx, days) {
+  let total = 0;
+  days.forEach((_, di) => {
+    total += parseAmount(getVal(mk, cat, weekIdx, di));
+  });
+  return total;
+}
+
+function getCatTotal(mk, cat, weeks) {
+  let total = 0;
+  weeks.forEach((w, wi) => {
+    total += getWeekTotal(mk, cat, wi, w.days);
+  });
+  return total;
+}
+
+function getMandatoryTotal(mk) {
+  if (!mandatoryItems[mk]) mandatoryItems[mk] = [];
+  return mandatoryItems[mk].reduce((s, item) => s + (parseFloat(item.amount) || 0), 0);
+}
+
+// ───────────────────────────────────────────
+// Render
+// ───────────────────────────────────────────
+function renderAll() {
+  const year = currentDate.getFullYear();
+  const month = currentDate.getMonth();
+  const mk = getMonthKey(currentDate);
+  const weeks = getWeeksForMonth(year, month);
+
+  // Month display
+  document.getElementById('monthDisplay').textContent = `${MONTH_NAMES[month]} ${year}`;
+  document.getElementById('summary-month-label').textContent = `${MONTH_NAMES[month].toUpperCase()} ${year}`;
+  document.getElementById('footer-year').textContent = year;
+
+  CATS.forEach(cat => renderCategory(cat, mk, year, month, weeks));
+  renderMandatory(mk);
+  renderSummary(mk, weeks);
+  renderTemplates(year, month, weeks);
+}
+
+function renderCategory(cat, mk, year, month, weeks) {
+  const container = document.getElementById(`weeks-${cat}`);
+  container.innerHTML = '';
+
+  weeks.forEach((week, wi) => {
+    const block = document.createElement('div');
+    block.className = 'week-block';
+
+    const startDay = week.days[0];
+    const endDay = week.days[week.days.length - 1];
+    const startStr = formatDate(year, month, startDay);
+    const endStr = formatDate(year, month, endDay);
+
+    const wt = getWeekTotal(mk, cat, wi, week.days);
+
+    block.innerHTML = `
+      <div class="week-header">
+        <div>
+          <div class="week-label">Week ${wi+1}</div>
+          <div class="week-range">${startStr} – ${endStr}</div>
+        </div>
+        <div class="week-total-preview">${wt > 0 ? '₹'+wt.toFixed(0) : ''}</div>
+      </div>
+      <div class="week-days" id="days-${cat}-${wi}"></div>
+      <div class="week-total-row">
+        <span class="week-total-label">Week ${wi+1} Total</span>
+        <span class="week-total-val" id="wt-${cat}-${wi}">₹${wt.toFixed(0)}</span>
+      </div>
+    `;
+
+    container.appendChild(block);
+
+    const daysContainer = block.querySelector(`#days-${cat}-${wi}`);
+    week.days.forEach((day, di) => {
+      const dateStr = formatDate(year, month, day);
+      const row = document.createElement('div');
+      row.className = 'day-row';
+      const val = getVal(mk, cat, wi, di);
+      row.innerHTML = `
+        <span class="day-label">${dateStr}</span>
+        <input class="day-input" type="text" placeholder="₹ amount or notes" value="${val}">
+      `;
+      const input = row.querySelector('input');
+      input.addEventListener('input', () => {
+        setVal(mk, cat, wi, di, input.value);
+        const newWt = getWeekTotal(mk, cat, wi, week.days);
+        document.getElementById(`wt-${cat}-${wi}`).textContent = '₹' + newWt.toFixed(0);
+        block.querySelector('.week-total-preview').textContent = newWt > 0 ? '₹'+newWt.toFixed(0) : '';
+        updateGrandTotal(cat, mk, weeks);
+        updateSummaryAmounts(mk, weeks);
+      });
+      daysContainer.appendChild(row);
+    });
+
+    // Grand total for this category
+    if (wi === weeks.length - 1) {
+      const gt = document.createElement('div');
+      const catTotal = getCatTotal(mk, cat, weeks);
+      gt.className = 'grand-total-row';
+      gt.id = `gt-${cat}`;
+      gt.innerHTML = `
+        <div class="grand-total-label">Total — ${CAT_LABELS[cat]}</div>
+        <div class="grand-total-val">₹${catTotal.toFixed(0)}</div>
+      `;
+      container.appendChild(gt);
+    }
+  });
+}
+
+function updateGrandTotal(cat, mk, weeks) {
+  const total = getCatTotal(mk, cat, weeks);
+  const el = document.getElementById(`gt-${cat}`);
+  if (el) el.querySelector('.grand-total-val').textContent = '₹' + total.toFixed(0);
+}
+
+function renderMandatory(mk) {
+  if (!mandatoryItems[mk]) mandatoryItems[mk] = [];
+  const list = document.getElementById('mandatory-list');
+  list.innerHTML = '';
+  mandatoryItems[mk].forEach((item, idx) => {
+    const row = document.createElement('div');
+    row.className = 'mandatory-item';
+    row.innerHTML = `
+      <input class="mandatory-name" type="text" placeholder="e.g. Rent, EMI, Insurance..." value="${item.name || ''}">
+      <input class="mandatory-amount" type="number" placeholder="0" value="${item.amount || ''}">
+      <button class="remove-btn" title="Remove">✕</button>
+    `;
+    row.querySelector('.mandatory-name').addEventListener('input', e => {
+      mandatoryItems[mk][idx].name = e.target.value;
+    });
+    row.querySelector('.mandatory-amount').addEventListener('input', e => {
+      mandatoryItems[mk][idx].amount = e.target.value;
+      updateMandatoryTotal(mk);
+    });
+    row.querySelector('.remove-btn').addEventListener('click', () => {
+      mandatoryItems[mk].splice(idx, 1);
+      renderMandatory(mk);
+      updateMandatoryTotal(mk);
+    });
+    list.appendChild(row);
+  });
+
+  updateMandatoryTotal(mk);
+}
+
+function updateMandatoryTotal(mk) {
+  const t = getMandatoryTotal(mk);
+  document.getElementById('mandatory-grand-total').textContent = '₹' + t.toFixed(0);
+  updateSummaryAmounts(mk, getWeeksForMonth(currentDate.getFullYear(), currentDate.getMonth()));
+}
+
+function updateSummaryAmounts(mk, weeks) {
+  let grand = 0;
+  CATS.forEach(cat => {
+    const t = getCatTotal(mk, cat, weeks);
+    const el = document.getElementById(`sum-${cat}`);
+    if (el) el.textContent = '₹' + t.toFixed(0);
+    grand += t;
+  });
+  const mt = getMandatoryTotal(mk);
+  const sumMand = document.getElementById('sum-mandatory');
+  if (sumMand) sumMand.textContent = '₹' + mt.toFixed(0);
+  grand += mt;
+  const sumGrand = document.getElementById('sum-grand');
+  if (sumGrand) sumGrand.textContent = '₹' + grand.toFixed(0);
+}
+
+function renderSummary(mk, weeks) {
+  updateSummaryAmounts(mk, weeks);
+}
+
+// ───────────────────────────────────────────
+// Templates
+// ───────────────────────────────────────────
+const TEMPLATE_CONFIG = {
+  food: {
+    icon: '🍱',
+    label: 'FOOD TRACKER',
+    quote: '"Eating well is a form of self-respect." — Unknown',
+    border: '╔════════════════════════════╗\n       🍱 FOOD TRACKER\n╚════════════════════════════╝'
+  },
+  petrol: {
+    icon: '⛽',
+    label: 'PETROL TRACKER',
+    quote: '"Every journey begins with a full tank." — Adapted',
+    border: '╔════════════════════════════╗\n      ⛽ PETROL TRACKER\n╚════════════════════════════╝'
+  },
+  recharge: {
+    icon: '📱',
+    label: 'RECHARGE TRACKER',
+    quote: '"Stay connected, stay mindful." — Ma Philosophy',
+    border: '╔════════════════════════════╗\n     📱 RECHARGE TRACKER\n╚════════════════════════════╝'
+  },
+  other: {
+    icon: '🌿',
+    label: 'OTHER EXPENSES',
+    quote: '"Simplicity is the ultimate sophistication." — da Vinci',
+    border: '╔════════════════════════════╗\n     🌿 OTHER EXPENSES\n╚════════════════════════════╝'
+  }
+};
+
+function buildTemplateText(cat, year, month, weeks) {
+  const cfg = TEMPLATE_CONFIG[cat];
+  const monthName = MONTH_NAMES[month].toUpperCase();
+  let txt = '';
+  txt += cfg.border.replace('FOOD TRACKER', cfg.label).replace('PETROL TRACKER', cfg.label).replace('RECHARGE TRACKER', cfg.label).replace('OTHER EXPENSES', cfg.label) + '\n';
+  txt += `        ${monthName} ${year}\n\n`;
+  txt += cfg.quote.split('—').join('—') + '\n\n';
+
+  weeks.forEach((week, wi) => {
+    const startDay = week.days[0];
+    const endDay = week.days[week.days.length - 1];
+    const startStr = formatDate(year, month, startDay);
+    const endStr = formatDate(year, month, endDay);
+    txt += `───────────────────────────────\n`;
+    txt += `Week ${wi+1} (${startStr} – ${endStr})\n`;
+    txt += `───────────────────────────────\n`;
+    week.days.forEach(day => {
+      const ds = formatDate(year, month, day);
+      txt += `• ${ds} :\n`;
+    });
+    txt += `\nTotal = ₹\n`;
+    txt += `═══════════════════════════════\n\n`;
+  });
+
+  txt += `${cfg.icon} ${cfg.label.split(' ')[0]} — Grand Total\n`;
+  txt += `     ${monthName} ${year} = ₹\n`;
+  txt += `═══════════════════════════════`;
+  return txt;
+}
+
+function renderTemplates(year, month, weeks) {
+  const grid = document.getElementById('templates-grid');
+  grid.innerHTML = '';
+  CATS.forEach(cat => {
+    const cfg = TEMPLATE_CONFIG[cat];
+    const text = buildTemplateText(cat, year, month, weeks);
+
+    const card = document.createElement('div');
+    card.className = 'template-card';
+    card.innerHTML = `
+      <div class="template-card-header" data-cat="${cat}">
+        <div class="template-title">${cfg.icon} ${cfg.label}</div>
+      </div>
+      <div class="template-body">${escapeHtml(text)}</div>
+      <div class="template-footer">
+        <button class="copy-btn" data-text="${escapeAttr(text)}">📋 Copy Template</button>
+      </div>
+    `;
+    card.querySelector('.copy-btn').addEventListener('click', function() {
+      const textToCopy = text;
+      navigator.clipboard.writeText(textToCopy).then(() => {
+        this.textContent = '✓ Copied!';
+        this.classList.add('copied');
+        showToast('Template copied to clipboard');
+        setTimeout(() => {
+          this.textContent = '📋 Copy Template';
+          this.classList.remove('copied');
+        }, 2000);
+      });
+    });
+    grid.appendChild(card);
+  });
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function escapeAttr(str) {
+  return str.replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// ───────────────────────────────────────────
+// PDF Generation
+// ───────────────────────────────────────────
+function generatePDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const year = currentDate.getFullYear();
+  const month = currentDate.getMonth();
+  const mk = getMonthKey(currentDate);
+  const weeks = getWeeksForMonth(year, month);
+  const monthName = MONTH_NAMES[month];
+
+  const pageW = 210;
+  const margin = 18;
+  const usable = pageW - 2 * margin;
+  let y = 20;
+
+  // Helper
+  const line = (txt, x, yy, size=10, style='normal', color=[30,30,46]) => {
+    doc.setFontSize(size);
+    doc.setTextColor(...color);
+    doc.setFont('helvetica', style);
+    doc.text(txt, x, yy);
+  };
+
+  const hLine = (yy, color=[200,180,150]) => {
+    doc.setDrawColor(...color);
+    doc.setLineWidth(0.3);
+    doc.line(margin, yy, pageW - margin, yy);
+  };
+
+  const checkPage = (needed=10) => {
+    if (y + needed > 270) { doc.addPage(); y = 20; }
+  };
+
+  // ── Title Page ──
+  doc.setFillColor(26, 26, 46);
+  doc.rect(0, 0, 210, 40, 'F');
+  line('Ma · Monthly Expense Report', margin, 18, 16, 'bold', [255,255,255]);
+  line(`${monthName} ${year}`, margin, 28, 11, 'normal', [200,160,96]);
+  line('Mindful Financial Tracking', margin, 36, 9, 'normal', [150,150,180]);
+
+  y = 52;
+
+  // ── Summary Box ──
+  doc.setFillColor(245, 240, 232);
+  doc.roundedRect(margin, y, usable, 70, 3, 3, 'F');
+  
+  line('MONTHLY SUMMARY', margin + 6, y + 9, 9, 'bold', [100, 90, 70]);
+  hLine(y + 12, [210, 200, 180]);
+
+  const cats = ['food','petrol','recharge','other','mandatory'];
+  const catLabels = { food:'Food', petrol:'Petrol', recharge:'Recharge', other:'Other Expenses', mandatory:'Mandatory' };
+  const catIcons = { food:'Food', petrol:'Petrol', recharge:'Recharge', other:'Other', mandatory:'Mandatory' };
+
+  let sy = y + 20;
+  let grandTotal = 0;
+  cats.forEach(cat => {
+    let total = 0;
+    if (cat === 'mandatory') {
+      total = getMandatoryTotal(mk);
+    } else {
+      total = getCatTotal(mk, cat, weeks);
+    }
+    grandTotal += total;
+    line(catLabels[cat], margin + 6, sy, 10, 'normal', [60, 60, 80]);
+    line('Rs. ' + total.toFixed(0), pageW - margin - 6, sy, 10, 'bold', [26, 26, 46]);
+    // right align manually
+    const tw = doc.getTextWidth('Rs. ' + total.toFixed(0));
+    doc.setFontSize(10);
+    doc.setTextColor(26, 26, 46);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Rs. ' + total.toFixed(0), pageW - margin - 6 - tw + doc.getTextWidth('Rs. ' + total.toFixed(0)), sy);
+    sy += 10;
+  });
+  
+  hLine(sy + 2, [180, 160, 120]);
+  line('GRAND TOTAL', margin + 6, sy + 10, 11, 'bold', [30, 30, 46]);
+  const gtStr = 'Rs. ' + grandTotal.toFixed(0);
+  doc.setFontSize(13); doc.setFont('helvetica','bold'); doc.setTextColor(30,30,46);
+  doc.text(gtStr, pageW - margin - 6 - doc.getTextWidth(gtStr), sy + 10);
+
+  y = y + 80;
+
+  // ── Per Category Detail ──
+  const catColors = {
+    food: [192,112,64], petrol:[64,80,128], recharge:[80,112,64], other:[128,96,64], mandatory:[112,64,96]
+  };
+
+  CATS.forEach(cat => {
+    checkPage(20);
+    
+    // Category header
+    const cc = catColors[cat];
+    doc.setFillColor(...cc);
+    doc.roundedRect(margin, y, usable, 10, 2, 2, 'F');
+    doc.setTextColor(255,255,255);
+    doc.setFontSize(11);
+    doc.setFont('helvetica','bold');
+    doc.text(catLabels[cat].toUpperCase() + ' EXPENSES', margin + 4, y + 7);
+    const catT = getCatTotal(mk, cat, weeks);
+    const catTStr = 'Rs. ' + catT.toFixed(0);
+    doc.text(catTStr, pageW - margin - 4 - doc.getTextWidth(catTStr), y + 7);
+    y += 14;
+
+    weeks.forEach((week, wi) => {
+      checkPage(15);
+      const wt = getWeekTotal(mk, cat, wi, week.days);
+      const startStr = formatDate(year, month, week.days[0]);
+      const endStr = formatDate(year, month, week.days[week.days.length-1]);
+
+      line(`Week ${wi+1}  (${startStr} – ${endStr})`, margin + 2, y, 8, 'bold', [70, 70, 90]);
+      y += 5;
+
+      week.days.forEach((day, di) => {
+        const val = getVal(mk, cat, wi, di);
+        const amt = parseAmount(val);
+        if (val) {
+          checkPage(6);
+          const ds = formatDate(year, month, day);
+          line(`  ${ds}`, margin + 4, y, 8, 'normal', [80,80,100]);
+          if (amt > 0) {
+            const amtStr = 'Rs. ' + amt.toFixed(0);
+            doc.setFontSize(8); doc.setFont('helvetica','normal'); doc.setTextColor(30,30,46);
+            doc.text(amtStr, pageW - margin - 4 - doc.getTextWidth(amtStr), y);
+          }
+          y += 5;
+        }
+      });
+
+      // Week total
+      doc.setFillColor(245, 240, 232);
+      doc.rect(margin, y, usable, 6, 'F');
+      line(`Week ${wi+1} Total`, margin + 4, y + 4, 8, 'bold', [80,70,50]);
+      const wtStr = 'Rs. ' + wt.toFixed(0);
+      doc.setFontSize(8); doc.setFont('helvetica','bold'); doc.setTextColor(30,30,46);
+      doc.text(wtStr, pageW - margin - 4 - doc.getTextWidth(wtStr), y + 4);
+      y += 10;
+    });
+
+    // Category grand total
+    const rgb = catColors[cat];
+    doc.setFillColor(rgb[0], rgb[1], rgb[2], 0.1);
+    doc.setDrawColor(...rgb);
+    doc.setLineWidth(0.5);
+    doc.roundedRect(margin, y, usable, 8, 2, 2, 'S');
+    line(catLabels[cat] + ' Total', margin + 4, y + 5.5, 9, 'bold', rgb);
+    const cgtStr = 'Rs. ' + catT.toFixed(0);
+    doc.setFontSize(9); doc.setFont('helvetica','bold'); doc.setTextColor(...rgb);
+    doc.text(cgtStr, pageW - margin - 4 - doc.getTextWidth(cgtStr), y + 5.5);
+    y += 14;
+  });
+
+  // ── Mandatory ──
+  checkPage(20);
+  const mc = catColors.mandatory;
+  doc.setFillColor(...mc);
+  doc.roundedRect(margin, y, usable, 10, 2, 2, 'F');
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(11); doc.setFont('helvetica','bold');
+  doc.text('MANDATORY EXPENSES', margin + 4, y + 7);
+  const mt = getMandatoryTotal(mk);
+  const mtStr = 'Rs. ' + mt.toFixed(0);
+  doc.text(mtStr, pageW - margin - 4 - doc.getTextWidth(mtStr), y + 7);
+  y += 14;
+
+  if (mandatoryItems[mk] && mandatoryItems[mk].length > 0) {
+    mandatoryItems[mk].forEach(item => {
+      checkPage(7);
+      line(item.name || 'Item', margin + 4, y, 9, 'normal', [70,70,90]);
+      const iStr = 'Rs. ' + (parseFloat(item.amount)||0).toFixed(0);
+      doc.setFontSize(9); doc.setFont('helvetica','bold'); doc.setTextColor(30,30,46);
+      doc.text(iStr, pageW - margin - 4 - doc.getTextWidth(iStr), y);
+      y += 7;
+    });
+  } else {
+    line('No mandatory items recorded.', margin + 4, y, 9, 'italic', [160,160,180]);
+    y += 7;
+  }
+
+  y += 6;
+
+  // ── Footer on last page ──
+  doc.setFontSize(8);
+  doc.setTextColor(160,160,180);
+  doc.setFont('helvetica','normal');
+  doc.text(`Ma · ${monthName} ${year} Expense Report · Mindful Spending`, margin, 287);
+
+  // Save
+  doc.save(`${monthName.toLowerCase()}-expenses-${year}.pdf`);
+  showToast('PDF downloaded successfully');
+}
+
+// ───────────────────────────────────────────
+// Toast
+// ───────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ───────────────────────────────────────────
+// Event Listeners
+// ───────────────────────────────────────────
+document.getElementById('prevMonth').addEventListener('click', () => {
+  currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1);
+  renderAll();
+});
+
+document.getElementById('nextMonth').addEventListener('click', () => {
+  currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1);
+  renderAll();
+});
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.category-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(`panel-${btn.dataset.tab}`).classList.add('active');
+    if (btn.dataset.tab === 'summary') {
+      const mk = getMonthKey(currentDate);
+      const weeks = getWeeksForMonth(currentDate.getFullYear(), currentDate.getMonth());
+      updateSummaryAmounts(mk, weeks);
+    }
+  });
+});
+
+document.getElementById('addMandatory').addEventListener('click', () => {
+  const mk = getMonthKey(currentDate);
+  if (!mandatoryItems[mk]) mandatoryItems[mk] = [];
+  mandatoryItems[mk].push({ name: '', amount: '' });
+  renderMandatory(mk);
+});
+
+document.getElementById('getPdfBtn').addEventListener('click', generatePDF);
+
+// ───────────────────────────────────────────
+// Auto Fill Feature
+// ───────────────────────────────────────────
+document.getElementById('autofillToggle').addEventListener('click', () => {
+  const body = document.getElementById('autofillBody');
+  const btn  = document.getElementById('autofillToggle');
+  const open = body.classList.toggle('open');
+  btn.textContent = open ? 'Close ▴' : 'Open ▾';
+});
+
+document.getElementById('autofillBtn').addEventListener('click', () => {
+  const rawText = document.getElementById('autofillText').value.trim();
+  const result  = document.getElementById('autofillResult');
+
+  if (!rawText) {
+    result.textContent = '⚠ Please paste your copied template text first.';
+    result.className = 'autofill-result warn';
+    return;
+  }
+
+  // ── Step 1: Auto-detect category from template header ──
+  // Template headers contain e.g. "🍱 FOOD TRACKER", "⛽ PETROL TRACKER" etc.
+  const upperText = rawText.toUpperCase();
+  let cat = null;
+  if      (upperText.includes('FOOD'))     cat = 'food';
+  else if (upperText.includes('PETROL'))   cat = 'petrol';
+  else if (upperText.includes('RECHARGE')) cat = 'recharge';
+  else if (upperText.includes('OTHER'))    cat = 'other';
+
+  if (!cat) {
+    result.textContent = '⚠ Could not detect category. Make sure you copy the full template (including the header like 🍱 FOOD TRACKER).';
+    result.className = 'autofill-result warn';
+    return;
+  }
+
+  const year  = currentDate.getFullYear();
+  const month = currentDate.getMonth();
+  const mk    = getMonthKey(currentDate);
+  const weeks = getWeeksForMonth(year, month);
+
+  // ── Step 2: Build date → {weekIdx, dayIdx} lookup ──
+  const dateLookup = {};
+  weeks.forEach((week, wi) => {
+    week.days.forEach((day, di) => {
+      dateLookup[day] = { wi, di };
+    });
+  });
+
+  // ── Step 3: Parse every line that has a date ──
+  // Line format from template:  • Mon 06/04/26 :36
+  //                             • Fri 03/04/26 :50 rs
+  //                             • Sun 05/04/26 :          ← empty, skip
+  const lines = rawText.split('\n');
+  let filled = 0;
+
+  lines.forEach(line => {
+    line = line.trim();
+    if (!line) return;
+
+    // Must contain a date pattern dd/mm/yy
+    const dateMatch = line.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+    if (!dateMatch) return; // header/separator lines — skip silently
+
+    const dd = parseInt(dateMatch[1], 10);
+    const mm = parseInt(dateMatch[2], 10) - 1; // 0-indexed
+
+    // Only process dates in the currently viewed month
+    if (mm !== month) return;
+
+    // After the date, look for a colon then an amount
+    // e.g. ":50 rs nuts"  → 50
+    //      ":"            → no amount → skip (empty day)
+    const afterDate = line.slice(line.indexOf(dateMatch[0]) + dateMatch[0].length);
+    // afterDate might be  " :50 rs"  or  " :"  or  " :40 rs nuts"
+    const amtMatch = afterDate.match(/:\s*(\d+(\.\d+)?)/);
+    if (!amtMatch) return; // colon with no number = empty day, skip
+
+    const amount = amtMatch[1]; // e.g. "50"
+
+    if (!dateLookup[dd]) return; // date not in current month's grid
+
+    const { wi, di } = dateLookup[dd];
+    setVal(mk, cat, wi, di, amount);
+    filled++;
+  });
+
+  // ── Step 4: Re-render and update totals ──
+  renderCategory(cat, mk, year, month, weeks);
+  updateSummaryAmounts(mk, weeks);
+
+  // ── Step 5: Switch to the filled category tab ──
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.category-panel').forEach(p => p.classList.remove('active'));
+  const matchBtn   = document.querySelector(`.tab-btn[data-tab="${cat}"]`);
+  const matchPanel = document.getElementById(`panel-${cat}`);
+  if (matchBtn)   matchBtn.classList.add('active');
+  if (matchPanel) matchPanel.classList.add('active');
+
+  if (filled > 0) {
+    const catLabel = { food:'Food', petrol:'Petrol', recharge:'Recharge', other:'Other' }[cat];
+    const catTotal = getCatTotal(mk, cat, weeks);
+    result.textContent = `✓ Auto-detected: ${catLabel} · Filled ${filled} day${filled > 1 ? 's' : ''} · Total = ₹${catTotal.toFixed(0)}`;
+    result.className = 'autofill-result success';
+    showToast(`${catLabel}: ₹${catTotal.toFixed(0)} filled from template`);
+  } else {
+    result.textContent = `⚠ Category detected (${cat}) but no amounts found. Days with no amount after ":" are skipped — that's normal.`;
+    result.className = 'autofill-result warn';
+  }
+});
+
+// ───────────────────────────────────────────
+// Init
+// ───────────────────────────────────────────
+renderAll();
+</script>
+</body>
+</html>
